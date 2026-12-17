@@ -117,7 +117,7 @@ def vergleichsbild_als_png(simulationen, seitennummer, modus=None):
         else None
     )
 
-    # Büyük görsel: 3 satır, 1 sütun.
+    # Große Abbildung mit drei Zeilen und einer Spalte.
     fig = Figure(figsize=(14, 11), dpi=150, facecolor="white")
     FigureCanvasAgg(fig)
 
@@ -143,7 +143,7 @@ def vergleichsbild_als_png(simulationen, seitennummer, modus=None):
         if seitennummer == 6:
             panel_title += f"   ·   y = {fields(sim)['yline']:.2f}"
 
-        # Eski ortalanmış başlığı kaldır.
+        # Die bisherige zentrierte Überschrift entfernen.
         ax.set_title("")
         ax.set_title(
             panel_title,
@@ -160,7 +160,7 @@ def vergleichsbild_als_png(simulationen, seitennummer, modus=None):
         if index < 2:
             ax.set_xlabel("")
 
-    # Üç panel için tek ortak renk çubuğu.
+    # Eine gemeinsame Farbskala für alle drei Teilbilder.
     farbinfo = FARBSKALEN.get(seitennummer)
 
     if seitennummer == 3 and modus in (

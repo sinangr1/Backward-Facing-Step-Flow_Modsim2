@@ -174,7 +174,7 @@ def build():
         "  ['Mittlerer Druck', 'mittlerer_druck'],\n"
         "  ['Rückströmungslänge L_R / L_ref', 'rueckstroemungslaenge'],",
         name)
-    # Avoid completely overlapping labels on a live chart with 220 points.
+    # Überlappende Beschriftungen bei 220 Messpunkten vermeiden.
     s = replace_once(s,
         'const xTicks = tickValues && tickValues.length ? tickValues : [...new Set(all.map(a => a[0]))];',
         'const xTicks = tickValues && tickValues.length ? tickValues : '

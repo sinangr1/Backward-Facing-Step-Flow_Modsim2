@@ -22,8 +22,8 @@ FILES = ('s04_impuls.py', 's06_simulation.py', 's17_messwerte.py',
 MARK = 'BFS_IMPULS_TERME_V1'
 BACKUP = '.bfs_impuls_v1_backup'
 
-# Preserve the original staggered-grid operator and its two return values.
-# Capture the actual arrays used in the current Euler update, before CG.
+# Der Operator auf dem versetzten Gitter liefert weiterhin zwei Werte.
+# Die Feldwerte stammen aus dem Euler-Schritt vor der Druckkorrektur.
 CAPTURE = '''    # BFS_IMPULS_TERME_V1: nur die inneren MAC-Flächen mit Impulsgleichung.
     if diagnostic_terms is not None:
         diagnostic_terms.update(
@@ -128,7 +128,7 @@ def build(src):
     def change(name, old, new):
         n = out[name].count(old)
         if n != 1:
-            raise ValueError(f"{name}: Beklenen kod {n} kez bulundu (1 gerekli): {old[:90]!r}")
+            raise ValueError(f"{name}: Die gesuchte Stelle kommt {n}-mal vor. Erwartet wird genau ein Treffer: {old[:90]!r}")
         out[name] = out[name].replace(old, new, 1)
 
     op, sim, stats, probe, js = FILES
@@ -197,7 +197,7 @@ const fmtMetric = (n, key) => impulsKeys.has(key) ? impulsFormat(n) : ''')
     return out
 
 def validate(root):
-    """Kurulumdan sonra projedeki gerçek simülasyonla kısa bir kontrol."""
+    """Prüft nach der Installation die Simulation für alle drei Stufenhöhen."""
     import sys
     sys.path.insert(0, str(root))
     import numpy as np
@@ -206,7 +206,7 @@ def validate(root):
     from s04_impuls import IMPULS_KEYS, momentum_rhs
     def require(ok, why):
         if not ok:
-            raise ValueError('Test başarısız: ' + why)
+            raise ValueError('Prüfung fehlgeschlagen: ' + why)
     for h in (0.5, 1.0, 1.5):
         s = simulation(h)
         require(all(messwerte(s)['mean_abs_'+k] is None for k in IMPULS_KEYS), 't=0')
@@ -220,11 +220,11 @@ def validate(root):
             probe = druck_an_position(s, 4, 0.8)
             row = punkt_reihe(s, 4, 0.8)
             wall = druck_an_position(s, 0.2, 0.2)
-            require(means['impuls_t_start'] == before, 'zaman')
-            require(all(wall[k] is None for k in IMPULS_KEYS), 'engel')
+            require(means['impuls_t_start'] == before, 'Zeit')
+            require(all(wall[k] is None for k in IMPULS_KEYS), 'Hindernis')
             for k in IMPULS_KEYS:
-                require(row[k] == probe[k] and np.isfinite(row[k]), 'nokta ' + k)
-                require(means['mean_abs_'+k] >= 0., 'alan ' + k)
+                require(row[k] == probe[k] and np.isfinite(row[k]), 'Messpunkt ' + k)
+                require(means['mean_abs_'+k] >= 0., 'Feld ' + k)
             for a, old, rhs, after, mask, sl in [
                 ('u',u,du,s.F_last,s.g.u_open,np.s_[:,1:-1]),
                 ('v',v,dv,s.G_last,s.g.v_open,np.s_[1:-1,:])]:
@@ -236,8 +236,8 @@ def validate(root):
                 np.testing.assert_allclose(probe['r_'+a], probe['d_'+a]-probe['c_'+a], atol=1e-12)
                 np.testing.assert_allclose(means['mean_abs_r_'+a], np.abs(r).mean())
             json.dumps([probe, row, means, wall], allow_nan=False)
-        print(f'h={h}: R=D-C, F/G, alan ve nokta testleri tamam.')
-    print('Test başarılı.')
+        print(f'h={h}: R=D-C, F/G, Feldwerte und Punktwerte erfolgreich geprüft.')
+    print('Prüfung erfolgreich.')
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -260,7 +260,7 @@ def commit(root, old, new):
         for name in FILES:
             p = root/name
             if p.read_bytes() != old[name]:
-                raise ValueError(f'{name} işlem sırasında değişti.')
+                raise ValueError(f'{name} wurde während der Verarbeitung geändert.')
             swap(p, new[name])
             changed.append(name)
     except BaseException:
@@ -268,46 +268,55 @@ def commit(root, old, new):
             swap(root/name, old[name])
         raise
 
+class DeutscheArgumente(argparse.ArgumentParser):
+    def format_help(self):
+        return super().format_help().replace("usage: ", "Aufruf: ", 1)
+
+    def error(self, message):
+        self.exit(2, "Ungültige Argumente. Mit --help die verfügbaren Optionen anzeigen.\n")
+
 def main():
-    parser = argparse.ArgumentParser(description='Impulsterme · Backward-Facing-Step-Flow')
-    parser.add_argument('--root', type=Path, help='00_pipeline.py dosyasının bulunduğu klasör')
+    parser = DeutscheArgumente(description='Impulsterme an der rückwärtsgerichteten Stufe', add_help=False, usage='%(prog)s [Optionen]')
+    parser._optionals.title = 'Optionen'
+    parser.add_argument('-h', '--help', action='help', help='Diese Hilfe anzeigen und beenden')
+    parser.add_argument('--root', type=Path, metavar='ORDNER', help='Projektordner mit 00_pipeline.py')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--check', action='store_true', help='Yazmadan uyumluluğu kontrol et')
-    mode.add_argument('--diff', action='store_true', help='Değişiklikleri yazmadan göster')
-    mode.add_argument('--restore', action='store_true', help='Yedeklenen sürüme geri dön')
-    mode.add_argument('--test', action='store_true', help='Kurulu değişiklikleri üç yükseklikle test et')
+    mode.add_argument('--check', action='store_true', help='Kompatibilität ohne Schreibzugriff prüfen')
+    mode.add_argument('--diff', action='store_true', help='Änderungen vor dem Speichern anzeigen')
+    mode.add_argument('--restore', action='store_true', help='Gesicherte Fassung wiederherstellen')
+    mode.add_argument('--test', action='store_true', help='Installation für drei Stufenhöhen prüfen')
     args = parser.parse_args()
     root = (args.root or (Path.cwd() if Path('00_pipeline.py').is_file()
                          else Path(__file__).parent)).resolve()
     if not (root/'00_pipeline.py').is_file():
-        raise ValueError('Dosyayı 00_pipeline.py ile aynı klasöre yerleştirin veya --root kullanın.')
+        raise ValueError('Die Datei neben 00_pipeline.py ablegen oder den Ordner mit --root angeben.')
     backup = root/BACKUP
     if backup.is_symlink() or any((root/f).resolve() != root/f for f in FILES):
-        raise ValueError('Bağlantılı dosya veya dizin bulundu. Otomatik yazma durduruldu.')
+        raise ValueError('Eine Datei oder ein Ordner ist verknüpft. Der Schreibvorgang wurde abgebrochen.')
     old = {name:(root/name).read_bytes() for name in FILES}
     if args.restore:
         block = json.loads((backup/'manifest.json').read_text(encoding='utf-8'))
         restored = {name:(backup/name).read_bytes() for name in FILES}
         if all(restored[f] == old[f] for f in FILES):
-            print('Özgün dosyalar zaten yerinde.')
+            print('Die Originaldateien sind bereits vorhanden.')
             return
         for name in FILES:
             if [digest(restored[name]),digest(old[name])] != block[name]:
-                raise ValueError(f'{name} veya yedeği değişti. Özel değişikliklerinizin üzerine yazılmadı.')
+                raise ValueError(f'{name} oder die Sicherung wurde geändert. Eigene Änderungen bleiben erhalten.')
         commit(root,old,restored)
-        print('Özgün dosyalar geri yüklendi. Sunucuyu yeniden başlatın.')
+        print('Die Originaldateien wurden wiederhergestellt. Bitte den Server neu starten.')
         return
     src = {n:raw.decode('utf-8-sig').replace('\r\n','\n') for n,raw in old.items()}
     if all(MARK in v for v in src.values()):
         if args.test:
             validate(root)
         else:
-            print('Güncelleme zaten kurulu. Kontrol için --test kullanabilirsiniz.')
+            print('Die Aktualisierung ist bereits installiert. Mit --test lässt sie sich prüfen.')
         return
     if args.test:
-        raise ValueError('Önce güncellemeyi kurun.')
+        raise ValueError('Bitte zuerst die Aktualisierung installieren.')
     if any(MARK in v for v in src.values()):
-        raise ValueError('Kısmi kurulum bulundu. Yedek ve dosyaları karşılaştırın.')
+        raise ValueError('Die Installation ist unvollständig. Bitte die Dateien mit der Sicherung vergleichen.')
     updated = build(src)
     if args.diff:
         for name in FILES:
@@ -317,7 +326,7 @@ def main():
     for name in FILES:
         print('OK', name)
     if args.check:
-        print('Kod eşleşti. Dosyalara yazılmadı.')
+        print('Die Prüfung war erfolgreich. Alle Dateien blieben unverändert.')
         return
     new = {}
     for n,content in updated.items():
@@ -330,7 +339,7 @@ def main():
         if (not (backup/'manifest.json').is_file() or
             json.loads((backup/'manifest.json').read_text(encoding='utf-8')) != manifest or
             any((backup/n).read_bytes()!=old[n] for n in FILES)):
-            raise ValueError(f'Farklı bir yedek var: {backup}. Önce bu klasörü başka bir adla saklayın.')
+            raise ValueError(f'Abweichende Sicherung in {backup}. Bitte diesen Ordner zuerst umbenennen.')
     else:
         backup.mkdir()
         for n in FILES:
@@ -338,12 +347,12 @@ def main():
             (backup/n).write_bytes(old[n])
         (backup/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     commit(root,old,new)
-    print('Kurulum tamam. Yedek:',backup)
-    print('Kontrol: python Impuls_Messwerte.py --test')
-    print('Başlat: python 00_pipeline.py')
+    print('Installation abgeschlossen. Sicherung in',backup)
+    print('Prüfen mit python Impuls_Messwerte.py --test')
+    print('Starten mit python 00_pipeline.py')
 
 if __name__ == '__main__':
     try:
         main()
     except (ValueError, OSError, SyntaxError, KeyError, ImportError, AssertionError) as exc:
-        raise SystemExit('Hata: ' + str(exc)) from None
+        raise SystemExit('Fehler: ' + str(exc)) from None

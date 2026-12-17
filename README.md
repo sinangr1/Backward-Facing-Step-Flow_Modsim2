@@ -1,53 +1,57 @@
-# Backward-Facing Step Flow
+# Strömung über eine rückwärtsgerichtete Stufe
 
-A Python CFD project that simulates **2D incompressible flow over a backward-facing step** and compares three step heights: **h = 0.5, 1.0, and 1.5**.
+Wie verändert die Stufenhöhe die Rückströmung hinter einer Stufe? Die interaktive Simulation vergleicht drei Kanalgeometrien zum selben Zeitpunkt. Sie berechnet eine zweidimensionale, inkompressible Strömung und stellt die Ergebnisse im Browser dar.
 
-The solver uses **explicit Euler time integration** for momentum and **Conjugate Gradient (CG)** for the pressure Poisson equation on a staggered (MAC) grid.
+## Schnellstart
 
-## Quick start
-
-Requirements: Python 3 and the packages in `requirements.txt`.
+Python 3 installieren und im Projektordner die folgenden Befehle ausführen.
 
 ```bash
 python -m pip install -r requirements.txt
 python 00_pipeline.py
 ```
 
-Open **http://127.0.0.1:8765/** in your browser. On Windows, you can also run `START_WEBSIMULATION.bat`.
+Die [lokale Weboberfläche](http://127.0.0.1:8765/) öffnet sich im Browser. Unter Windows lässt sich die Simulation nach der Installation auch mit `START_WEBSIMULATION.bat` starten. Zum Beenden im Terminal **Strg+C** drücken.
 
-## What you can explore
+## Strömung untersuchen
 
-The web interface compares all three step heights at the same simulation time and provides six views:
+Jede Ansicht zeigt die drei Stufenhöhen nebeneinander. Die Zeitleiste erlaubt den Vergleich bei gleicher Simulationszeit.
 
-1. **Velocity magnitude** — where the flow is fast or slow.
-2. **Pressure distribution** — pressure across the channel.
-3. **Streamlines** — flow paths and recirculation behind the step.
-4. **Wall shear stress** — shear along the channel walls.
-5. **Vorticity** — local rotation of the flow.
-6. **Pressure profile** — pressure along the channel at a fixed height.
+| Ansicht | Fragestellung |
+|---|---|
+| Geschwindigkeitsbetrag | Wo beschleunigt oder verlangsamt sich die Strömung? |
+| Druckverteilung | Wie verteilt sich der Druck im Kanal? |
+| Stromlinien | Wo bildet sich hinter der Stufe ein Rückströmungsgebiet? |
+| Wandschubspannung | Wie ändert sich die Schubspannung entlang der Wände? |
+| Wirbelstärke | In welchen Bereichen dreht sich das Fluid besonders stark? |
+| Druckverlauf | Wie ändert sich der Druck längs des Kanals in einer festen Höhe? |
 
-You can also inspect **pressure, velocity, and vorticity at a selected grid location**, follow time histories, and compare simulation results at **t = 5, 10, and 20**.
+Für eine [Punktmessung](Anleitung_Punktmessung.txt) die Koordinaten eingeben und eine Messgröße wählen. Das Zeitdiagramm zeigt die Entwicklung am gewählten Ort. Die Parameterstudie vergleicht die Zeitpunkte *t* = 5, 10 und 20.
 
-## Model settings
+## Rechenmodell
 
-- **Reynolds number:** 100
-- **Channel:** 10 × 2; step at x = 2
-- **Grid:** 100 × 20 cells
-- **Step heights:** 0.5, 1.0, 1.5
-- **Numerical method:** Euler + CG
+| Größe | Standardwert |
+|---|---|
+| Reynolds-Zahl | 100 |
+| Kanallänge × Kanalhöhe | 10 × 2 |
+| Lage der Stufe | x = 2 |
+| Stufenhöhen | h = 0,5 / 1,0 / 1,5 |
+| Versetztes MAC-Gitter | 100 × 20 Zellen |
 
-## Results and export
+Das explizite Euler-Verfahren integriert die Impulsgleichungen in der Zeit. Das Verfahren der konjugierten Gradienten (CG) löst die Poisson-Gleichung für den Druck.
 
-Run a nine-point parameter study (three heights × three times) and export its measurements to CSV:
+## Ergebnisse exportieren
+
+Der folgende Befehl speichert die Messwerte aller neun Kombinationen aus Stufenhöhe und Zeitpunkt in einer CSV-Datei.
 
 ```bash
-python 00_pipeline.py --zeitmatrix-csv results.csv
+python 00_pipeline.py --zeitmatrix-csv Ergebnisse.csv
 ```
 
-Optional **ParaView** scripts and exported VTK data are included for additional visualization. The 3D views are extrusions of **2D simulation data**, not a 3D Navier–Stokes calculation.
+Für die Darstellung in ParaView stehen Skripte und VTK-Daten bereit. Die räumlichen Ansichten entstehen durch Extrusion der zweidimensionalen Felder. Die Rechnung selbst bleibt zweidimensional.
 
-## Important notes
+## Ergebnisse einordnen
 
-The recirculation area counts fluid cells behind the step with negative horizontal velocity; it is **not** the exact geometric area of an individual vortex. Changing the step height also changes the open inlet height and inlet flow rate, so comparisons should be interpreted accordingly.
+Die Rückströmungsfläche wird über Fluidzellen mit negativer horizontaler Geschwindigkeit hinter der Stufe bestimmt. Damit lässt sich die geometrische Fläche eines einzelnen Wirbels nur näherungsweise beschreiben. Mit der Stufenhöhe ändern sich auch die freie Einlasshöhe und der Volumenstrom am Einlass. Das ist beim Vergleich der drei Geometrien zu berücksichtigen.
 
-The simulation is a numerical study, not an experimental validation.
+Die Ergebnisse stammen aus einer numerischen Studie. Eine experimentelle Validierung steht aus.

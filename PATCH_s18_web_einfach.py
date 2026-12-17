@@ -30,7 +30,7 @@ def patch(src):
     if MARKER in src:
         return src
 
-    # Append at module import level without changing the computational methods.
+    # Beim Laden des Moduls ergänzen. Die Rechenverfahren bleiben unverändert.
     src = must_replace(src,
         'from s04_impuls import choose_dt\n',
         'from s04_impuls import choose_dt\nfrom s25_druckpunkt import druck_an_position  '+MARKER+'\n')

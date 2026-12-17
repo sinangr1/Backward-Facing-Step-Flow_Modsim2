@@ -1,0 +1,48 @@
+Punktmessung und Zeitdiagramm
+=============================
+
+Einen Messpunkt auswählen
+-------------------------
+1. Die Simulation mit „python 00_pipeline.py“ oder START_WEBSIMULATION.bat starten.
+2. Beispielsweise die Druckverteilung auf Seite 2 oder den Druckverlauf auf Seite 6 öffnen.
+3. Unter „Strömungswerte an einem bestimmten Punkt“ die Koordinaten x und y eingeben.
+4. „Messwerte am Punkt anzeigen“ anklicken, die Messgröße wählen und die Simulation starten.
+
+Die drei Kurven zeigen denselben Zeitpunkt für die Stufenhöhen 0,5, 1,0 und 1,5.
+Beim Wechsel des Messpunkts beginnt die obere Zeitreihe am neuen Ort. Die globale
+Live-Diagnostik darunter läuft weiter. Auch die bisherige Auswahl „Druck am gewählten
+Punkt“ bleibt verfügbar.
+
+Messgrößen
+----------
+• Druck p/(ρ U_ref²)
+• Korrigierte Geschwindigkeiten u/U_ref und v/U_ref
+• Geschwindigkeitsbetrag |u|/U_ref
+• Wirbelstärke ω L_ref/U_ref
+• Vorläufige Geschwindigkeiten F/U_ref und G/U_ref ab dem ersten Euler-Schritt
+• Lokale Divergenz vor der Druckkorrektur und danach
+
+Die Auswertung verwendet das nächstgelegene Zellzentrum und zeigt dessen Lage an.
+Liegt der Punkt im Hindernis, bleiben Druck, Geschwindigkeit und Wirbelstärke leer.
+Bei t = 0 liegen noch keine Werte für F und G vor. Die Messung verwendet das bereits
+berechnete Druckfeld. Eine weitere Lösung der Druckgleichung ist unnötig.
+
+Rückströmungslänge und Rückströmungsfläche beschreiben ein Gebiet. Sie stehen in
+der globalen Live-Diagnostik zur Verfügung.
+
+Nachrüstung einer älteren Installation unter Windows
+----------------------------------------------------
+Diese Schritte sind nur für eine ältere Version mit vorhandener Druckpunkt-Schnittstelle
+in s18_web_einfach.py vorgesehen. Wenn die Punktgrafik bereits erscheint, sind keine
+Änderungen erforderlich.
+
+1. Den lokalen Server beenden und eine Kopie des bisherigen Projekts anlegen.
+2. Die Dateien s25_druckpunkt.py, webseite/einzelseite.html und webseite/steuerung.js
+   in die entsprechenden Projektordner übernehmen. PATCH_Punktgrafik_s18.py und
+   Punktgrafik_einbauen.bat gehören in den Hauptordner.
+3. Punktgrafik_einbauen.bat ausführen oder „python PATCH_Punktgrafik_s18.py“ eingeben.
+   Bei einer Änderung legt das Skript zuerst s18_web_einfach.py.bak_punktgrafik an.
+   Es erweitert die vorhandene Messwerthistorie und erkennt eine bereits installierte
+   Erweiterung. Das Rechenverfahren und die Randbedingungen bleiben unverändert.
+4. Nach der Meldung „FERTIG“ den Server neu starten und die Seite mit Strg+F5 laden.
+   Bei „FEHLER“ die Meldung prüfen, bevor weitere Änderungen vorgenommen werden.

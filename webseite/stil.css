@@ -37,7 +37,7 @@
 .teaching-select p{margin:0;color:#58778d;font-size:12px;line-height:1.45;flex:1;min-width:230px}
 @media(max-width:720px){.teaching-select select{width:100%}}
 
-/* Grafiklerin 540 piksel ile sınırlanmasını kaldır. */
+/* Die Begrenzung der Diagramme auf 540 Pixel aufheben. */
 .view > img#diagramm {
     display: block;
     width: 100%;
@@ -45,7 +45,7 @@
     max-height: none;
 }
 
-/* Geniş ekranlarda grafiklere daha fazla alan ver. */
+/* Auf breiten Bildschirmen mehr Platz für die Diagramme vorsehen. */
 .shell {
     max-width: 1600px;
 }
